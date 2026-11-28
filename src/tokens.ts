@@ -1,5 +1,5 @@
 import { ExternalTokenizer, InputStream } from "@lezer/lr";
-import { NestingComment, TokenString, DelimitedString, NotIs, NotIn } from "./syntax.grammar.terms";
+import { NestingComment, TokenString, DelimitedString, NotIs, NotIn, AsmBody } from "./syntax.grammar.terms";
 
 const Plus = 43,
   Slash = 47,
@@ -124,4 +124,17 @@ export const notOperator = new ExternalTokenizer((input) => {
   if ((third != LowerS && third != LowerN) || isIdentChar(input.peek(3))) return;
   input.advance(3);
   input.acceptToken(third == LowerS ? NotIs : NotIn);
+});
+
+/// The body of an `asm` block, which holds assembly code and not D.
+export const asmBody = new ExternalTokenizer((input, stack) => {
+  if (next(input) != BraceL || !stack.canShift(AsmBody)) return;
+  let depth = 0;
+  while (next(input) >= 0) {
+    const ch = next(input);
+    input.advance();
+    if (ch == BraceL) depth++;
+    else if (ch == BraceR && --depth == 0) break;
+  }
+  input.acceptToken(AsmBody);
 });

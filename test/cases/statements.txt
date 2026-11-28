@@ -1,0 +1,84 @@
+# If and else
+
+void f()
+{
+    if (x > 0) y = 1; else if (x < 0) y = -1; else { y = 0; }
+}
+
+==>
+
+Program(FunctionDeclaration(Type(PrimitiveType(void)),FunctionName(Identifier),ParameterList("(",")"),FunctionBody(Block("{",IfStatement(if,"(",BinaryExpression(Identifier,CompareOp,Number),")",ExpressionStatement(AssignExpression(Identifier,"=",Number),";"),else,IfStatement(if,"(",BinaryExpression(Identifier,CompareOp,Number),")",ExpressionStatement(AssignExpression(Identifier,"=",UnaryExpression(ArithOp,Number)),";"),else,Block("{",ExpressionStatement(AssignExpression(Identifier,"=",Number),";"),"}"))),"}"))))
+
+# Loops
+
+void f()
+{
+    foreach (i, ref c; s) {}
+    foreach_reverse (c; s) {}
+    foreach (i; 0 .. n) {}
+    for (int i = 0; i < n; i++) {}
+    while (true) { break; }
+    do { continue; } while (false);
+}
+
+==>
+
+Program(FunctionDeclaration(Type(PrimitiveType(void)),FunctionName(Identifier),ParameterList("(",")"),FunctionBody(Block("{",ForeachStatement(foreach,"(",ForeachVariable(VariableName(Identifier)),",",ForeachVariable(ref,VariableName(Identifier)),";",Identifier,")",Block("{","}")),ForeachStatement(foreach_reverse,"(",ForeachVariable(VariableName(Identifier)),";",Identifier,")",Block("{","}")),ForeachStatement(foreach,"(",ForeachVariable(VariableName(Identifier)),";",Number,"..",Identifier,")",Block("{","}")),ForStatement(for,"(",VariableDeclaration(Type(PrimitiveType(int)),VariableName(Identifier),"=",Number,";"),BinaryExpression(Identifier,CompareOp,Identifier),";",PostfixExpression(Identifier,"++"),")",Block("{","}")),WhileStatement(while,"(",true,")",Block("{",BreakStatement(break,";"),"}")),DoStatement(do,Block("{",ContinueStatement(continue,";"),"}"),while,"(",false,")",";"),"}"))))
+
+# Switch
+
+void f()
+{
+    switch (c)
+    {
+        case 'a', 'b': return 1;
+        case '0': .. case '9': return 2;
+        default: throw new Exception("bad");
+    }
+}
+
+==>
+
+Program(FunctionDeclaration(Type(PrimitiveType(void)),FunctionName(Identifier),ParameterList("(",")"),FunctionBody(Block("{",SwitchStatement(switch,"(",Identifier,")",Block("{",CaseLabel(case,Character,",",Character,":"),ReturnStatement(return,Number,";"),CaseLabel(case,Character,":","..",case,Character,":"),ReturnStatement(return,Number,";"),DefaultLabel(default,":"),ThrowStatement(throw,NewExpression(new,Type(Identifier),ArgumentList("(",String,")")),";"),"}")),"}"))))
+
+# Final switch with with
+
+void f()
+{
+    final switch (c) with (Color)
+    {
+        case red: break;
+    }
+}
+
+==>
+
+Program(FunctionDeclaration(Type(PrimitiveType(void)),FunctionName(Identifier),ParameterList("(",")"),FunctionBody(Block("{",SwitchStatement(final,switch,"(",Identifier,")",WithStatement(with,"(",Identifier,")",Block("{",CaseLabel(case,Identifier,":"),BreakStatement(break,";"),"}"))),"}"))))
+
+# Try, scope and labels
+
+void f()
+{
+    scope (exit) writeln("done");
+    try { g(); } catch (Exception e) { } finally { }
+    outer: foreach (x; xs) { continue outer; }
+}
+
+==>
+
+Program(FunctionDeclaration(Type(PrimitiveType(void)),FunctionName(Identifier),ParameterList("(",")"),FunctionBody(Block("{",ScopeGuardStatement(scope,"(",Identifier,")",ExpressionStatement(CallExpression(Identifier,ArgumentList("(",String,")")),";")),TryStatement(try,Block("{",ExpressionStatement(CallExpression(Identifier,ArgumentList("(",")")),";"),"}"),CatchClause(catch,"(",Type(Identifier),VariableName(Identifier),")",Block("{","}")),FinallyClause(finally,Block("{","}"))),LabeledStatement(Label(Identifier),":",ForeachStatement(foreach,"(",ForeachVariable(VariableName(Identifier)),";",Identifier,")",Block("{",ContinueStatement(continue,Label(Identifier),";"),"}"))),"}"))))
+
+# Declaration or expression
+
+void f()
+{
+    int* p = &x;
+    string[] words;
+    a[i] = 3;
+    Foo!int.Bar b;
+    std.stdio.File file;
+}
+
+==>
+
+Program(FunctionDeclaration(Type(PrimitiveType(void)),FunctionName(Identifier),ParameterList("(",")"),FunctionBody(Block("{",VariableDeclaration(Type(PointerType(Type(PrimitiveType(int)),"*")),VariableName(Identifier),"=",UnaryExpression("&",Identifier),";"),VariableDeclaration(Type(IndexExpression(Identifier,"[","]")),VariableName(Identifier),";"),ExpressionStatement(AssignExpression(IndexExpression(Identifier,"[",Identifier,"]"),"=",Number),";"),VariableDeclaration(Type(MemberExpression(TemplateInstance(Identifier,TemplateArguments("!",PrimitiveType(int))),".",PropertyName(Identifier))),VariableName(Identifier),";"),VariableDeclaration(Type(MemberExpression(MemberExpression(Identifier,".",PropertyName(Identifier)),".",PropertyName(Identifier))),VariableName(Identifier),";"),"}"))))

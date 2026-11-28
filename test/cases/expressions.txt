@@ -1,0 +1,84 @@
+# Operators
+
+auto x = -a ^^ 2 + b * c - d ~ e;
+
+==>
+
+Program(VariableDeclaration(auto,VariableName(Identifier),"=",BinaryExpression(BinaryExpression(BinaryExpression(UnaryExpression(ArithOp,BinaryExpression(Identifier,ArithOp,Number)),ArithOp,BinaryExpression(Identifier,"*",Identifier)),ArithOp,Identifier),"~",Identifier),";"))
+
+# Comparisons
+
+auto x = a !is null && k !in aa || !isDigit(c);
+
+==>
+
+Program(VariableDeclaration(auto,VariableName(Identifier),"=",BinaryExpression(BinaryExpression(BinaryExpression(Identifier,NotIs,null),LogicOp,BinaryExpression(Identifier,NotIn,Identifier)),LogicOp,UnaryExpression("!",CallExpression(Identifier,ArgumentList("(",Identifier,")")))),";"))
+
+# Ternary and assignment
+
+void f() { x = a ? b : c; x ~= y; x ^^= 2; }
+
+==>
+
+Program(FunctionDeclaration(Type(PrimitiveType(void)),FunctionName(Identifier),ParameterList("(",")"),FunctionBody(Block("{",ExpressionStatement(AssignExpression(Identifier,"=",ConditionalExpression(Identifier,LogicOp,Identifier,":",Identifier)),";"),ExpressionStatement(AssignExpression(Identifier,UpdateOp,Identifier),";"),ExpressionStatement(AssignExpression(Identifier,UpdateOp,Number),";"),"}"))))
+
+# Casts and new
+
+auto x = cast(int) y.length - 1;
+auto b = new Buffer!int(10);
+auto a = new int[][](n);
+
+==>
+
+Program(VariableDeclaration(auto,VariableName(Identifier),"=",BinaryExpression(CastExpression(cast,"(",Type(PrimitiveType(int)),")",MemberExpression(Identifier,".",PropertyName(Identifier))),ArithOp,Number),";"),VariableDeclaration(auto,VariableName(Identifier),"=",NewExpression(new,Type(TemplateInstance(Identifier,TemplateArguments("!",PrimitiveType(int)))),ArgumentList("(",Number,")")),";"),VariableDeclaration(auto,VariableName(Identifier),"=",NewExpression(new,Type(IndexExpression(IndexExpression(PrimitiveType(int),"[","]"),"[","]")),ArgumentList("(",Identifier,")")),";"))
+
+# Templates and calls
+
+auto r = xs.filter!(x => x > 0).map!"a * 2".array;
+auto s = to!string(42);
+auto t = format!"%d"(n);
+
+==>
+
+Program(VariableDeclaration(auto,VariableName(Identifier),"=",MemberExpression(TemplateInstance(MemberExpression(TemplateInstance(MemberExpression(Identifier,".",PropertyName(Identifier)),TemplateArguments("!","(",Lambda(ParameterName(Identifier),"=>",BinaryExpression(Identifier,CompareOp,Number)),")")),".",PropertyName(Identifier)),TemplateArguments("!",String)),".",PropertyName(Identifier)),";"),VariableDeclaration(auto,VariableName(Identifier),"=",CallExpression(TemplateInstance(Identifier,TemplateArguments("!",Identifier)),ArgumentList("(",Number,")")),";"),VariableDeclaration(auto,VariableName(Identifier),"=",CallExpression(TemplateInstance(Identifier,TemplateArguments("!",String)),ArgumentList("(",Identifier,")")),";"))
+
+# Slices and indexes
+
+auto x = a[1 .. $];
+auto y = a[];
+auto z = a[$ - 1];
+
+==>
+
+Program(VariableDeclaration(auto,VariableName(Identifier),"=",IndexExpression(Identifier,"[",Number,"..",Dollar("$"),"]"),";"),VariableDeclaration(auto,VariableName(Identifier),"=",IndexExpression(Identifier,"[","]"),";"),VariableDeclaration(auto,VariableName(Identifier),"=",IndexExpression(Identifier,"[",BinaryExpression(Dollar("$"),ArithOp,Number),"]"),";"))
+
+# Lambdas
+
+auto f = (int x) => x;
+auto g = (x) { return x; };
+auto h = delegate int(int x) { return x; };
+
+==>
+
+Program(VariableDeclaration(auto,VariableName(Identifier),"=",Lambda(ParameterList("(",Parameter(Type(PrimitiveType(int)),ParameterName(Identifier)),")"),"=>",Identifier),";"),VariableDeclaration(auto,VariableName(Identifier),"=",Lambda(ParameterList("(",Parameter(Type(Identifier)),")"),Block("{",ReturnStatement(return,Identifier,";"),"}")),";"),VariableDeclaration(auto,VariableName(Identifier),"=",Lambda(delegate,Type(PrimitiveType(int)),ParameterList("(",Parameter(Type(PrimitiveType(int)),ParameterName(Identifier)),")"),Block("{",ReturnStatement(return,Identifier,";"),"}")),";"))
+
+# Literals
+
+auto a = [1, 2, 3];
+auto b = 0xFF_FFUL + 1.5e10 + 1.0f + 0b1010;
+auto c = 'a' ~ '\n';
+auto d = r"\d+" ~ `raw` ~ q{ a + b } ~ q"(hi)" ~ "x"w;
+
+==>
+
+Program(VariableDeclaration(auto,VariableName(Identifier),"=",ArrayLiteral("[",Number,",",Number,",",Number,"]"),";"),VariableDeclaration(auto,VariableName(Identifier),"=",BinaryExpression(BinaryExpression(BinaryExpression(Number,ArithOp,Number),ArithOp,Number),ArithOp,Number),";"),VariableDeclaration(auto,VariableName(Identifier),"=",BinaryExpression(Character,"~",Character),";"),VariableDeclaration(auto,VariableName(Identifier),"=",BinaryExpression(BinaryExpression(BinaryExpression(BinaryExpression(String,"~",String),"~",TokenString),"~",DelimitedString),"~",String),";"))
+
+# Comments
+
+/+ outer /+ inner +/ still +/
+/* block */ // line
+int x;
+
+==>
+
+Program(NestingComment,BlockComment,LineComment,VariableDeclaration(Type(PrimitiveType(int)),VariableName(Identifier),";"))

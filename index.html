@@ -11,22 +11,27 @@
             import { EditorView, basicSetup } from "codemirror";
             import { d } from "./src/index.ts";
 
-            const doc = `
-      # Booleans
+            const doc = `module leap;
 
-      true
-      false
+import std.stdio : writeln;
 
-      # Integers
+/// Returns whether the year is a leap year.
+pure bool isLeap(immutable int year) @safe
+{
+    return year % 4 == 0 && (year % 100 != 0 || year % 400 == 0);
+}
 
-      5
-      1000
+void main()
+{
+    foreach (year; [1900, 2000, 2024])
+        writeln(year, ": ", isLeap(year));
+}
 
-      # Floating-point numbers
-
-      3.2
-      1.134123
-      `
+unittest
+{
+    assert(isLeap(2000));
+}
+`
 
             new EditorView({
               doc: doc,

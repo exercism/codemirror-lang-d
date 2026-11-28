@@ -1,0 +1,120 @@
+# Module and imports
+
+module leap;
+import std.stdio;
+import std.algorithm : map, sum;
+import io = std.stdio;
+
+==>
+
+Program(ModuleDeclaration(module,ModulePath(Identifier),";"),ImportDeclaration(import,ModulePath(Identifier,".",Identifier),";"),ImportDeclaration(import,ModulePath(Identifier,".",Identifier),":",ImportBinding(ImportedName(Identifier)),",",ImportBinding(ImportedName(Identifier)),";"),ImportDeclaration(import,ImportAlias(Identifier),"=",ModulePath(Identifier,".",Identifier),";"))
+
+# Function
+
+pure bool isLeap(immutable int year) @safe nothrow
+{
+    return year % 4 == 0;
+}
+
+==>
+
+Program(FunctionDeclaration(pure,Type(PrimitiveType(bool)),FunctionName(Identifier),ParameterList("(",Parameter(immutable,Type(PrimitiveType(int)),ParameterName(Identifier)),")"),AtAttribute("@",AttributeName(Identifier)),nothrow,FunctionBody(Block("{",ReturnStatement(return,BinaryExpression(BinaryExpression(Identifier,ArithOp,Number),CompareOp,Number),";"),"}"))))
+
+# Template function with a constraint
+
+T sum(T)(T[] xs) if (isNumeric!T)
+{
+    return xs.fold!((a, b) => a + b)(T(0));
+}
+
+==>
+
+Program(FunctionDeclaration(Type(Identifier),FunctionName(Identifier),ParameterList("(",Parameter(Type(Identifier)),")"),ParameterList("(",Parameter(Type(IndexExpression(Identifier,"[","]")),ParameterName(Identifier)),")"),Constraint(if,"(",TemplateInstance(Identifier,TemplateArguments("!",Identifier)),")"),FunctionBody(Block("{",ReturnStatement(return,CallExpression(TemplateInstance(MemberExpression(Identifier,".",PropertyName(Identifier)),TemplateArguments("!","(",Lambda(ParameterList("(",Parameter(Type(Identifier)),",",Parameter(Type(Identifier)),")"),"=>",BinaryExpression(Identifier,ArithOp,Identifier)),")")),ArgumentList("(",CallExpression(Identifier,ArgumentList("(",Number,")")),")")),";"),"}"))))
+
+# Shortened function body
+
+int twice(int x) => x * 2;
+
+==>
+
+Program(FunctionDeclaration(Type(PrimitiveType(int)),FunctionName(Identifier),ParameterList("(",Parameter(Type(PrimitiveType(int)),ParameterName(Identifier)),")"),FunctionBody("=>",BinaryExpression(Identifier,"*",Number),";")))
+
+# Contracts
+
+int f(int x) in (x > 0) out (r; r > 0) do { return x; }
+
+==>
+
+Program(FunctionDeclaration(Type(PrimitiveType(int)),FunctionName(Identifier),ParameterList("(",Parameter(Type(PrimitiveType(int)),ParameterName(Identifier)),")"),FunctionBody(InContract(in,ArgumentList("(",BinaryExpression(Identifier,CompareOp,Number),")")),OutContract(out,"(",Identifier,";",BinaryExpression(Identifier,CompareOp,Number),")"),do,Block("{",ReturnStatement(return,Identifier,";"),"}"))))
+
+# Variables
+
+int x = 1, y;
+auto name = "Bob";
+immutable string[string] colors = ["red": "#f00"];
+int* p;
+const(char)[] s;
+
+==>
+
+Program(VariableDeclaration(Type(PrimitiveType(int)),VariableName(Identifier),"=",Number,",",VariableName(Identifier),";"),VariableDeclaration(auto,VariableName(Identifier),"=",String,";"),VariableDeclaration(immutable,Type(IndexExpression(Identifier,"[",Identifier,"]")),VariableName(Identifier),"=",ArrayLiteral("[",String,":",String,"]"),";"),VariableDeclaration(Type(PointerType(Type(PrimitiveType(int)),"*")),VariableName(Identifier),";"),VariableDeclaration(Type(IndexExpression(TypeCtorType(const,"(",Type(PrimitiveType(char)),")"),"[","]")),VariableName(Identifier),";"))
+
+# Struct with constructor and destructor
+
+struct Point(T)
+{
+    T x, y;
+    this(T x, T y) { this.x = x; }
+    ~this() {}
+}
+
+==>
+
+Program(StructDeclaration(struct,TypeName(Identifier),ParameterList("(",Parameter(Type(Identifier)),")"),AggregateBody("{",VariableDeclaration(Type(Identifier),VariableName(Identifier),",",VariableName(Identifier),";"),Constructor(this,ParameterList("(",Parameter(Type(Identifier),ParameterName(Identifier)),",",Parameter(Type(Identifier),ParameterName(Identifier)),")"),FunctionBody(Block("{",ExpressionStatement(AssignExpression(MemberExpression(this,".",PropertyName(Identifier)),"=",Identifier),";"),"}"))),Destructor("~",this,"(",")",FunctionBody(Block("{","}"))),"}")))
+
+# Class with a base and attributes
+
+abstract class Shape : Drawable
+{
+private:
+    double area() const @property;
+    override string toString() const { return "shape"; }
+}
+
+==>
+
+Program(ClassDeclaration(abstract,class,TypeName(Identifier),":",Type(Identifier),AggregateBody("{",AttributeSpecifier(private,":"),FunctionDeclaration(Type(PrimitiveType(double)),FunctionName(Identifier),ParameterList("(",")"),const,AtAttribute("@",AttributeName(Identifier)),FunctionBody(";")),FunctionDeclaration(override,Type(Identifier),FunctionName(Identifier),ParameterList("(",")"),const,FunctionBody(Block("{",ReturnStatement(return,String,";"),"}"))),"}")))
+
+# Enums
+
+enum Color { red, green = 2 }
+enum Planet : double { earth = 1.0 }
+enum limit = 10;
+enum int[] primes = [2, 3];
+
+==>
+
+Program(EnumDeclaration(enum,TypeName(Identifier),EnumBody("{",EnumMember(PropertyName(Identifier)),",",EnumMember(PropertyName(Identifier),"=",Number),"}")),EnumDeclaration(enum,TypeName(Identifier),":",Type(PrimitiveType(double)),EnumBody("{",EnumMember(PropertyName(Identifier),"=",Number),"}")),EnumDeclaration(enum,VariableName(Identifier),"=",Number,";"),EnumDeclaration(enum,Type(IndexExpression(PrimitiveType(int),"[","]")),VariableName(Identifier),"=",ArrayLiteral("[",Number,",",Number,"]"),";"))
+
+# Alias
+
+alias Strings = string[];
+alias Fn = int function(int);
+alias twice = (x) => x * 2;
+
+==>
+
+Program(AliasDeclaration(alias,TypeName(Identifier),"=",IndexExpression(Identifier,"[","]"),";"),AliasDeclaration(alias,TypeName(Identifier),"=",Type(Type(PrimitiveType(int)),function,ParameterList("(",Parameter(Type(PrimitiveType(int))),")")),";"),AliasDeclaration(alias,TypeName(Identifier),"=",Lambda(ParameterList("(",Parameter(Type(Identifier)),")"),"=>",BinaryExpression(Identifier,"*",Number)),";"))
+
+# Unittest and version
+
+unittest
+{
+    assert(isLeap(2000));
+}
+version (unittest) {} else {}
+static if (is(T == int)) { int y; }
+
+==>
+
+Program(UnitTest(unittest,Block("{",ExpressionStatement(AssertExpression(assert,ArgumentList("(",CallExpression(Identifier,ArgumentList("(",Number,")")),")")),";"),"}")),ConditionalStatement(VersionCondition(version,"(",unittest,")"),Block("{","}"),else,Block("{","}")),ConditionalStatement(StaticIf(static,if,"(",IsExpression(is,"(",Type(Identifier),Type(PrimitiveType(int)),")"),")"),Block("{",VariableDeclaration(Type(PrimitiveType(int)),VariableName(Identifier),";"),"}")))

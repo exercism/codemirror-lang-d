@@ -1,0 +1,51 @@
+# Two-fer example solution
+
+module two_fer;
+
+import std.format : format;
+
+pure string twoFer(immutable string name = "you")
+{
+    return "One for %s, one for me.".format(name);
+}
+
+==>
+
+Program(ModuleDeclaration(module,ModulePath(Identifier),";"),ImportDeclaration(import,ModulePath(Identifier,".",Identifier),":",ImportBinding(ImportedName(Identifier)),";"),FunctionDeclaration(pure,Type(Identifier),FunctionName(Identifier),ParameterList("(",Parameter(immutable,Type(Identifier),ParameterName(Identifier),"=",String),")"),FunctionBody(Block("{",ReturnStatement(return,CallExpression(MemberExpression(String,".",PropertyName(Identifier)),ArgumentList("(",Identifier,")")),";"),"}"))))
+
+# Sum of multiples example solution
+
+module sum_of_multiples;
+
+import std.range : iota;
+import std.algorithm.searching : any;
+import std.algorithm.iteration : filter, sum;
+
+pure int calculateSum(immutable int[] factors, immutable int limit)
+{
+    return iota(0, limit).filter!(num => factors.filter!(a => a != 0)
+            .any!(t => num % t == 0)).sum;
+}
+
+==>
+
+Program(ModuleDeclaration(module,ModulePath(Identifier),";"),ImportDeclaration(import,ModulePath(Identifier,".",Identifier),":",ImportBinding(ImportedName(Identifier)),";"),ImportDeclaration(import,ModulePath(Identifier,".",Identifier,".",Identifier),":",ImportBinding(ImportedName(Identifier)),";"),ImportDeclaration(import,ModulePath(Identifier,".",Identifier,".",Identifier),":",ImportBinding(ImportedName(Identifier)),",",ImportBinding(ImportedName(Identifier)),";"),FunctionDeclaration(pure,Type(PrimitiveType(int)),FunctionName(Identifier),ParameterList("(",Parameter(immutable,Type(IndexExpression(PrimitiveType(int),"[","]")),ParameterName(Identifier)),",",Parameter(immutable,Type(PrimitiveType(int)),ParameterName(Identifier)),")"),FunctionBody(Block("{",ReturnStatement(return,MemberExpression(TemplateInstance(MemberExpression(CallExpression(Identifier,ArgumentList("(",Number,",",Identifier,")")),".",PropertyName(Identifier)),TemplateArguments("!","(",Lambda(ParameterName(Identifier),"=>",TemplateInstance(MemberExpression(TemplateInstance(MemberExpression(Identifier,".",PropertyName(Identifier)),TemplateArguments("!","(",Lambda(ParameterName(Identifier),"=>",BinaryExpression(Identifier,CompareOp,Number)),")")),".",PropertyName(Identifier)),TemplateArguments("!","(",Lambda(ParameterName(Identifier),"=>",BinaryExpression(BinaryExpression(Identifier,ArithOp,Identifier),CompareOp,Number)),")"))),")")),".",PropertyName(Identifier)),";"),"}"))))
+
+# Armstrong numbers example solution
+
+module armstrong_numbers;
+
+import std.algorithm.iteration : map, sum;
+import std.conv : to;
+
+pure bool isArmstrongNumber(immutable int number)
+{
+    immutable string s = number.to!string;
+    immutable auto sum = s.map!(a => a.to!string
+            .to!int ^^ s.length).sum;
+    return sum == number;
+}
+
+==>
+
+Program(ModuleDeclaration(module,ModulePath(Identifier),";"),ImportDeclaration(import,ModulePath(Identifier,".",Identifier,".",Identifier),":",ImportBinding(ImportedName(Identifier)),",",ImportBinding(ImportedName(Identifier)),";"),ImportDeclaration(import,ModulePath(Identifier,".",Identifier),":",ImportBinding(ImportedName(Identifier)),";"),FunctionDeclaration(pure,Type(PrimitiveType(bool)),FunctionName(Identifier),ParameterList("(",Parameter(immutable,Type(PrimitiveType(int)),ParameterName(Identifier)),")"),FunctionBody(Block("{",VariableDeclaration(immutable,Type(Identifier),VariableName(Identifier),"=",TemplateInstance(MemberExpression(Identifier,".",PropertyName(Identifier)),TemplateArguments("!",Identifier)),";"),VariableDeclaration(immutable,auto,VariableName(Identifier),"=",MemberExpression(TemplateInstance(MemberExpression(Identifier,".",PropertyName(Identifier)),TemplateArguments("!","(",Lambda(ParameterName(Identifier),"=>",BinaryExpression(TemplateInstance(MemberExpression(TemplateInstance(MemberExpression(Identifier,".",PropertyName(Identifier)),TemplateArguments("!",Identifier)),".",PropertyName(Identifier)),TemplateArguments("!",PrimitiveType(int))),ArithOp,MemberExpression(Identifier,".",PropertyName(Identifier)))),")")),".",PropertyName(Identifier)),";"),ReturnStatement(return,BinaryExpression(Identifier,CompareOp,Identifier),";"),"}"))))

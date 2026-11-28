@@ -39,7 +39,7 @@ ModuleDeclaration { kw<"module"> ModulePath ";" }
 ModulePath { Identifier ("." Identifier)* }
 
 ImportDeclaration {
-  kw<"import"> commaSep1<importItem> (":" commaSep1<ImportBinding>)? ";"
+  attribute* kw<"import"> commaSep1<importItem> (":" commaSep1<ImportBinding>)? ";"
 }
 
 importItem { (ImportAlias "=")? ModulePath }
@@ -93,6 +93,7 @@ statement[@isGroup=Statement] {
   ConditionalStatement |
   StaticAssert |
   AttributeSpecifier |
+  AsmStatement |
   VersionSpecification
 }
 
@@ -154,6 +155,8 @@ CatchClause { kw<"catch"> ("(" Type VariableName? ")")? Block }
 FinallyClause { kw<"finally"> Block }
 
 ScopeGuardStatement { kw<"scope"> !ctor "(" Identifier ")" statement }
+
+AsmStatement { kw<"asm"> memberAttribute* AsmBody }
 
 WithStatement { kw<"with"> "(" expression ")" statement }
 
@@ -239,7 +242,7 @@ attribute {
   kw<"public"> | kw<"private"> | kw<"protected"> | kw<"package"> | kw<"export"> |
   kw<"static"> | kw<"const"> | kw<"immutable"> | kw<"shared"> | kw<"inout"> |
   kw<"auto"> | kw<"scope"> | kw<"ref"> | kw<"final"> | kw<"override"> |
-  kw<"abstract"> | kw<"pure"> | kw<"nothrow"> | kw<"deprecated"> |
+  kw<"abstract"> | kw<"pure"> | kw<"nothrow"> | kw<"deprecated"> (!ctor ArgumentList)? |
   kw<"synchronized"> | kw<"__gshared"> | kw<"lazy"> | kw<"extern"> ("(" Identifier ("+" "+")? ")")? |
   kw<"align"> ("(" Number ")")? | AtAttribute
 }
@@ -298,7 +301,7 @@ MixinDeclaration { kw<"mixin"> Type TypeName? ";" }
 
 Type {
   typeish ~ptr ~arrow |
-  Type !postfix "*" |
+  PointerType[@dynamicPrecedence=1] { Type !postfix "*" } |
   Type !postfix "[" (expression | Type ~alias)? "]" |
   Type !postfix (kw<"function"> | kw<"delegate">) ParameterList memberAttribute*
 }
@@ -482,6 +485,8 @@ commaSep1<content> { content ("," content)* }
 
 // `!is` and `!in` are operators, but `!isDigit` is `!` and a name.
 @external tokens notOperator from "./tokens" { NotIs, NotIn }
+
+@external tokens asmBody from "./tokens" { AsmBody }
 
 @external tokens nestingComment from "./tokens" { NestingComment }
 
