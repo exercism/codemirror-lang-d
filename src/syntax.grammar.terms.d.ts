@@ -1,1 +1,1 @@
-export declare const NestingComment: number, TokenString: number, DelimitedString: number;
+export declare const NestingComment: number, TokenString: number, DelimitedString: number, NotIs: number, NotIn: number;

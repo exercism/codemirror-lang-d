@@ -117,7 +117,7 @@ WhileStatement { kw<"while"> "(" condition ")" statement }
 DoStatement { kw<"do"> statement kw<"while"> "(" expression ")" ";" }
 
 ForStatement {
-  kw<"for"> "(" (VariableDeclaration | ExpressionStatement | ";")
+  kw<"for"> "(" (VariableDeclaration | ExpressionStatement | Block | ";")
   expression? ";" commaSep<expression> ")" statement
 }
 
@@ -297,8 +297,9 @@ MixinDeclaration { kw<"mixin"> Type TypeName? ";" }
 // ── Types ─────────────────────────────────────────────────────────────────────
 
 Type {
-  typeish ~ptr |
+  typeish ~ptr ~arrow |
   Type !postfix "*" |
+  Type !postfix "[" (expression | Type ~alias)? "]" |
   Type !postfix (kw<"function"> | kw<"delegate">) ParameterList memberAttribute*
 }
 
@@ -310,7 +311,7 @@ typeish {
   TypeCtorType |
   ModuleScope { "." Identifier } |
   TypeofExpression |
-  TypeMember[@name=MemberExpression] { typeish !member "." PropertyName } |
+  TypeMember[@name=MemberExpression] { typeish !member "." (PropertyName | NewExpression) } |
   TypeIndex[@name=IndexExpression] { typeish !call "[" (commaSep<expression (".." expression)?> | Type ~alias) "]" } |
   TypeTemplate[@name=TemplateInstance] { typeish !call TemplateArguments }
 }
@@ -338,7 +339,7 @@ expression[@isGroup=Expression] {
 }
 
 postfixExpression {
-  typeish !typeEnd |
+  typeish ~arrow |
   literal |
   kw<"this"> ~ctor |
   kw<"super"> |
@@ -426,7 +427,7 @@ BinaryExpression {
   expression !times (ArithOp<"/" | "%"> | "*") expression |
   expression !plus (ArithOp<"+" | "-"> | "~") expression |
   expression !shift BitOp<"<<" | ">>" | ">>>"> expression |
-  expression !compare (CompareOp<"<" | ">" | "<=" | ">=" | "==" | "!="> | kw<"is"> | kw<"in"> | "!" (kw<"is"> | kw<"in">)) expression |
+  expression !compare (CompareOp<"<" | ">" | "<=" | ">=" | "==" | "!="> | kw<"is"> | kw<"in"> | NotIs | NotIn) expression |
   expression !bitAnd "&" expression |
   expression !bitXor BitOp<"^"> expression |
   expression !bitOr BitOp<"|"> expression |
@@ -478,6 +479,9 @@ kw<term> { @specialize[@name={term}]<Identifier, term> }
 commaSep<content> { "" | content ("," content?)* }
 
 commaSep1<content> { content ("," content)* }
+
+// `!is` and `!in` are operators, but `!isDigit` is `!` and a name.
+@external tokens notOperator from "./tokens" { NotIs, NotIn }
 
 @external tokens nestingComment from "./tokens" { NestingComment }
 

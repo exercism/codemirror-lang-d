@@ -1,5 +1,5 @@
 import { ExternalTokenizer, InputStream } from "@lezer/lr";
-import { NestingComment, TokenString, DelimitedString } from "./syntax.grammar.terms";
+import { NestingComment, TokenString, DelimitedString, NotIs, NotIn } from "./syntax.grammar.terms";
 
 const Plus = 43,
   Slash = 47,
@@ -110,4 +110,18 @@ export const tokenString = new ExternalTokenizer((input) => {
   }
   postfix(input);
   input.acceptToken(DelimitedString);
+});
+
+const Bang = 33,
+  LowerI = 105,
+  LowerN = 110,
+  LowerS = 115;
+
+/// `!is` and `!in`, when no letter or digit follows them.
+export const notOperator = new ExternalTokenizer((input) => {
+  if (next(input) != Bang || input.peek(1) != LowerI) return;
+  const third = input.peek(2);
+  if ((third != LowerS && third != LowerN) || isIdentChar(input.peek(3))) return;
+  input.advance(3);
+  input.acceptToken(third == LowerS ? NotIs : NotIn);
 });
