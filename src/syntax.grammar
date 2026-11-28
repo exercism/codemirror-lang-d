@@ -227,7 +227,8 @@ ParameterList { "(" commaSep<Parameter> ")" }
 
 Parameter {
   paramAttribute* Type ParameterName? (":" Type)? ("=" expression)? "..."? |
-  paramAttribute* "..."
+  paramAttribute* "..." |
+  kw<"this"> ~ctor
 }
 
 paramAttribute {
@@ -261,11 +262,11 @@ StructDeclaration {
 }
 
 ClassDeclaration {
-  attribute* kw<"class"> TypeName ParameterList? Constraint? (":" commaSep1<Type>)? (AggregateBody | ";")
+  attribute* kw<"class"> TypeName ParameterList? Constraint? (":" commaSep1<Type> Constraint?)? (AggregateBody | ";")
 }
 
 InterfaceDeclaration {
-  attribute* kw<"interface"> TypeName ParameterList? Constraint? (":" commaSep1<Type>)? (AggregateBody | ";")
+  attribute* kw<"interface"> TypeName ParameterList? Constraint? (":" commaSep1<Type> Constraint?)? (AggregateBody | ";")
 }
 
 AggregateBody { "{" statement* "}" }
