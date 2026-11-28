@@ -254,15 +254,15 @@ AtAttribute { "@" (AttributeName | ArgumentList) (!call ArgumentList)? }
 AttributeName { Identifier }
 
 StructDeclaration {
-  (kw<"struct"> | kw<"union">) (TypeName ParameterList? Constraint? (AggregateBody | ";") | AggregateBody)
+  attribute* (kw<"struct"> | kw<"union">) (TypeName ParameterList? Constraint? (AggregateBody | ";") | AggregateBody)
 }
 
 ClassDeclaration {
-  kw<"class"> TypeName ParameterList? Constraint? (":" commaSep1<Type>)? (AggregateBody | ";")
+  attribute* kw<"class"> TypeName ParameterList? Constraint? (":" commaSep1<Type>)? (AggregateBody | ";")
 }
 
 InterfaceDeclaration {
-  kw<"interface"> TypeName ParameterList? Constraint? (":" commaSep1<Type>)? (AggregateBody | ";")
+  attribute* kw<"interface"> TypeName ParameterList? Constraint? (":" commaSep1<Type>)? (AggregateBody | ";")
 }
 
 AggregateBody { "{" statement* "}" }
@@ -270,7 +270,7 @@ AggregateBody { "{" statement* "}" }
 // `enum Color { red }`, `enum : int { a }` and manifest constants such as
 // `enum limit = 10;` and `enum int[] primes = [2, 3];`.
 EnumDeclaration {
-  kw<"enum"> (
+  attribute* kw<"enum"> (
     TypeName (":" Type)? (EnumBody | ";") |
     (":" Type)? EnumBody |
     autoDeclarator ("," autoDeclarator)* ";" |
@@ -283,14 +283,14 @@ EnumBody { "{" commaSep<EnumMember> "}" }
 EnumMember { AtAttribute* PropertyName ("=" expression)? }
 
 AliasDeclaration {
-  kw<"alias"> (
+  attribute* kw<"alias"> (
     commaSep1<TypeName ParameterList? "=" (expression | Type ~alias)> |
     Type TypeName |
     Identifier kw<"this">
   ) ";"
 }
 
-TemplateDeclaration { kw<"mixin">? kw<"template"> TypeName ParameterList Constraint? AggregateBody }
+TemplateDeclaration { attribute* kw<"mixin">? kw<"template"> TypeName ParameterList Constraint? AggregateBody }
 
 MixinDeclaration { kw<"mixin"> Type TypeName? ";" }
 
@@ -311,7 +311,7 @@ typeish {
   ModuleScope { "." Identifier } |
   TypeofExpression |
   TypeMember[@name=MemberExpression] { typeish !member "." PropertyName } |
-  TypeIndex[@name=IndexExpression] { typeish !call "[" commaSep<expression (".." expression)?> "]" } |
+  TypeIndex[@name=IndexExpression] { typeish !call "[" (commaSep<expression (".." expression)?> | Type ~alias) "]" } |
   TypeTemplate[@name=TemplateInstance] { typeish !call TemplateArguments }
 }
 
@@ -334,7 +334,6 @@ expression[@isGroup=Expression] {
   AssignExpression |
   ConditionalExpression |
   CastExpression |
-  NewExpression |
   Lambda
 }
 
@@ -354,6 +353,7 @@ postfixExpression {
   MixinExpression |
   ImportExpression |
   AssertExpression |
+  NewExpression |
   MemberExpression |
   CallExpression |
   IndexExpression |
@@ -418,7 +418,7 @@ CastExpression {
 }
 
 NewExpression {
-  kw<"new"> (Type | kw<"class"> ArgumentList? commaSep<Type> AggregateBody)
+  kw<"new"> (Type !typeEnd | Type !call ArgumentList | kw<"class"> ArgumentList? commaSep<Type> AggregateBody)
 }
 
 BinaryExpression {
