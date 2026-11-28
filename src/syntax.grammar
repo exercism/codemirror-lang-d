@@ -1,30 +1,537 @@
-@top Program { expression* }
+// A Lezer grammar for D.
+//
+// D can't tell a type from an expression by looking at one token: `a[i]` is
+// an index, but `int[] a` declares an array. So types are written with the same
+// postfix forms as expressions (`Foo!int`, `std.stdio.File`, `string[]`). A
+// postfix form followed by a name is a type, and one followed by an operator
+// or `;` is an expression. The few real ambiguities left use GLR markers (`~`).
 
-@skip { LineComment | whitespace }
-
-expression {
-  literal
+@precedence {
+  else @right,
+  ctor,
+  typeArgs,
+  member,
+  call,
+  postfix,
+  typeEnd,
+  pow @right,
+  prefix,
+  times @left,
+  plus @left,
+  shift @left,
+  compare @left,
+  bitAnd @left,
+  bitXor @left,
+  bitOr @left,
+  and @left,
+  or @left,
+  ternary @right,
+  assign @right,
+  lambda @right
 }
+
+@top Program { ModuleDeclaration? statement* }
+
+@skip { whitespace | LineComment | BlockComment | NestingComment }
+
+ModuleDeclaration { kw<"module"> ModulePath ";" }
+
+ModulePath { Identifier ("." Identifier)* }
+
+ImportDeclaration {
+  kw<"import"> commaSep1<importItem> (":" commaSep1<ImportBinding>)? ";"
+}
+
+importItem { (ImportAlias "=")? ModulePath }
+
+ImportAlias { Identifier }
+
+ImportBinding { (ImportAlias "=")? ImportedName }
+
+ImportedName { Identifier }
+
+// ── Statements and declarations ───────────────────────────────────────────────
+
+// Declarations and statements share one rule, so that the same parser reads a
+// module, a class body and a function body. The compiler checks what may go
+// where.
+statement[@isGroup=Statement] {
+  ImportDeclaration |
+  Block |
+  IfStatement |
+  WhileStatement |
+  DoStatement |
+  ForStatement |
+  ForeachStatement |
+  SwitchStatement |
+  CaseLabel |
+  DefaultLabel |
+  ReturnStatement |
+  BreakStatement |
+  ContinueStatement |
+  GotoStatement |
+  ThrowStatement |
+  TryStatement |
+  ScopeGuardStatement |
+  WithStatement |
+  LabeledStatement |
+  ExpressionStatement |
+  EmptyStatement { ";" } |
+  VariableDeclaration |
+  FunctionDeclaration |
+  StructDeclaration |
+  ClassDeclaration |
+  InterfaceDeclaration |
+  EnumDeclaration |
+  AliasDeclaration |
+  TemplateDeclaration |
+  MixinDeclaration |
+  Constructor |
+  Destructor |
+  UnitTest |
+  Invariant |
+  ConditionalStatement |
+  StaticAssert |
+  AttributeSpecifier |
+  VersionSpecification
+}
+
+Block { "{" statement* "}" }
+
+ExpressionStatement { expression ";" }
+
+LabeledStatement { Label ":" statement }
+
+Label { Identifier }
+
+IfStatement {
+  kw<"if"> "(" condition ")" statement (!else kw<"else"> statement)?
+}
+
+condition {
+  (attribute+ VariableName "=" | Type VariableName "=")? expression
+}
+
+WhileStatement { kw<"while"> "(" condition ")" statement }
+
+DoStatement { kw<"do"> statement kw<"while"> "(" expression ")" ";" }
+
+ForStatement {
+  kw<"for"> "(" (VariableDeclaration | ExpressionStatement | ";")
+  expression? ";" commaSep<expression> ")" statement
+}
+
+ForeachStatement {
+  (kw<"static"> !ctor)? (kw<"foreach"> | kw<"foreach_reverse">) "("
+  commaSep1<ForeachVariable> ";" expression (".." expression)?
+  ")" statement
+}
+
+ForeachVariable { paramAttribute* Type? VariableName }
+
+SwitchStatement { kw<"final">? kw<"switch"> "(" expression ")" statement }
+
+CaseLabel {
+  kw<"case"> commaSep1<expression> ":" (".." kw<"case"> expression ":")?
+}
+
+DefaultLabel { kw<"default"> ":" }
+
+ReturnStatement { kw<"return"> expression? ";" }
+
+BreakStatement { kw<"break"> Label? ";" }
+
+ContinueStatement { kw<"continue"> Label? ";" }
+
+GotoStatement { kw<"goto"> (Label | kw<"default"> | kw<"case"> expression?) ";" }
+
+ThrowStatement { kw<"throw"> expression ";" }
+
+TryStatement { kw<"try"> Block (CatchClause+ FinallyClause? | FinallyClause) }
+
+CatchClause { kw<"catch"> ("(" Type VariableName? ")")? Block }
+
+FinallyClause { kw<"finally"> Block }
+
+ScopeGuardStatement { kw<"scope"> !ctor "(" Identifier ")" statement }
+
+WithStatement { kw<"with"> "(" expression ")" statement }
+
+ConditionalStatement {
+  conditionHead statement (!else kw<"else"> statement)?
+}
+
+conditionHead {
+  StaticIf { kw<"static"> !ctor kw<"if"> "(" expression ")" } |
+  VersionCondition { kw<"version"> "(" (Identifier | Number | kw<"unittest"> | kw<"assert">) ")" } |
+  DebugCondition { kw<"debug"> (!ctor "(" (Identifier | Number) ")")? }
+}
+
+VersionSpecification { (kw<"version"> | kw<"debug">) "=" (Identifier | Number) ";" }
+
+StaticAssert { kw<"static"> !ctor kw<"assert"> ArgumentList ";" }
+
+AttributeSpecifier { attribute+ (":" | Block) }
+
+UnitTest { attribute* kw<"unittest"> Block }
+
+Invariant { kw<"invariant"> (Block | ArgumentList (Block | ";")) }
+
+Constructor {
+  attribute* kw<"this"> ~ctor ParameterList ParameterList? memberAttribute* Constraint? FunctionBody
+}
+
+Destructor { attribute* "~" kw<"this"> ~ctor "(" ")" memberAttribute* FunctionBody }
+
+// `int x = 1, y;` and `auto x = 1;`. Without a type, at least one storage class
+// such as `auto`, `const` or `immutable` comes first.
+VariableDeclaration {
+  attribute* Type declarator ("," declarator)* ";" |
+  attribute+ autoDeclarator ("," autoDeclarator)* ";"
+}
+
+declarator { VariableName ("=" initializer)? }
+
+autoDeclarator { VariableName "=" initializer }
+
+initializer { expression | StructInitializer }
+
+StructInitializer { "{" commaSep<(PropertyName ":")? initializer> "}" }
+
+FunctionDeclaration {
+  (attribute* Type | attribute+) FunctionName
+  ParameterList ParameterList?
+  memberAttribute* Constraint? FunctionBody
+}
+
+FunctionBody {
+  contract* (Block | (kw<"do"> | body) Block | ";") |
+  "=>" expression ";"
+}
+
+body { @extend[@name=body]<Identifier, "body"> }
+
+contract {
+  InContract { kw<"in"> (ArgumentList | Block) } |
+  OutContract { kw<"out"> ("(" Identifier? ";" commaSep<expression> ")" | ("(" Identifier ")")? Block) }
+}
+
+Constraint { kw<"if"> "(" expression ")" }
+
+// One list serves for function parameters and template parameters. In
+// `T sum(T)(T[] xs)` the first list holds the template parameters.
+ParameterList { "(" commaSep<Parameter> ")" }
+
+Parameter {
+  paramAttribute* Type ParameterName? (":" Type)? ("=" expression)? "..."? |
+  paramAttribute* "..."
+}
+
+paramAttribute {
+  kw<"ref"> | kw<"in"> | kw<"out"> | kw<"lazy"> | kw<"scope"> | kw<"return"> |
+  kw<"const"> | kw<"immutable"> | kw<"shared"> | kw<"inout"> | kw<"auto"> |
+  kw<"alias"> | kw<"enum"> | kw<"final"> | AtAttribute
+}
+
+// The attributes that can come before a declaration. `const` and friends are
+// storage classes here: `const x = 1;`.
+attribute {
+  kw<"public"> | kw<"private"> | kw<"protected"> | kw<"package"> | kw<"export"> |
+  kw<"static"> | kw<"const"> | kw<"immutable"> | kw<"shared"> | kw<"inout"> |
+  kw<"auto"> | kw<"scope"> | kw<"ref"> | kw<"final"> | kw<"override"> |
+  kw<"abstract"> | kw<"pure"> | kw<"nothrow"> | kw<"deprecated"> |
+  kw<"synchronized"> | kw<"__gshared"> | kw<"lazy"> | kw<"extern"> ("(" Identifier ("+" "+")? ")")? |
+  kw<"align"> ("(" Number ")")? | AtAttribute
+}
+
+memberAttribute {
+  kw<"const"> | kw<"immutable"> | kw<"shared"> | kw<"inout"> | kw<"pure"> |
+  kw<"nothrow"> | kw<"return"> | kw<"scope"> | kw<"override"> | AtAttribute
+}
+
+AtAttribute { "@" (AttributeName | ArgumentList) (!call ArgumentList)? }
+
+AttributeName { Identifier }
+
+StructDeclaration {
+  (kw<"struct"> | kw<"union">) (TypeName ParameterList? Constraint? (AggregateBody | ";") | AggregateBody)
+}
+
+ClassDeclaration {
+  kw<"class"> TypeName ParameterList? Constraint? (":" commaSep1<Type>)? (AggregateBody | ";")
+}
+
+InterfaceDeclaration {
+  kw<"interface"> TypeName ParameterList? Constraint? (":" commaSep1<Type>)? (AggregateBody | ";")
+}
+
+AggregateBody { "{" statement* "}" }
+
+// `enum Color { red }`, `enum : int { a }` and manifest constants such as
+// `enum limit = 10;` and `enum int[] primes = [2, 3];`.
+EnumDeclaration {
+  kw<"enum"> (
+    TypeName (":" Type)? (EnumBody | ";") |
+    (":" Type)? EnumBody |
+    autoDeclarator ("," autoDeclarator)* ";" |
+    Type declarator ("," declarator)* ";"
+  )
+}
+
+EnumBody { "{" commaSep<EnumMember> "}" }
+
+EnumMember { AtAttribute* PropertyName ("=" expression)? }
+
+AliasDeclaration {
+  kw<"alias"> (
+    commaSep1<TypeName ParameterList? "=" (expression | Type ~alias)> |
+    Type TypeName |
+    Identifier kw<"this">
+  ) ";"
+}
+
+TemplateDeclaration { kw<"mixin">? kw<"template"> TypeName ParameterList Constraint? AggregateBody }
+
+MixinDeclaration { kw<"mixin"> Type TypeName? ";" }
+
+// ── Types ─────────────────────────────────────────────────────────────────────
+
+Type {
+  typeish ~ptr |
+  Type !postfix "*" |
+  Type !postfix (kw<"function"> | kw<"delegate">) ParameterList memberAttribute*
+}
+
+// The forms that can start both a type and an expression. They stay here as
+// long as they can, and become an expression at the first call or operator.
+typeish {
+  Identifier ~arrow |
+  PrimitiveType |
+  TypeCtorType |
+  ModuleScope { "." Identifier } |
+  TypeofExpression |
+  TypeMember[@name=MemberExpression] { typeish !member "." PropertyName } |
+  TypeIndex[@name=IndexExpression] { typeish !call "[" commaSep<expression (".." expression)?> "]" } |
+  TypeTemplate[@name=TemplateInstance] { typeish !call TemplateArguments }
+}
+
+TypeCtorType { (kw<"const"> | kw<"immutable"> | kw<"shared"> | kw<"inout">) !ctor "(" Type ")" }
+
+PrimitiveType {
+  kw<"bool"> | kw<"byte"> | kw<"ubyte"> | kw<"short"> | kw<"ushort"> | kw<"int"> |
+  kw<"uint"> | kw<"long"> | kw<"ulong"> | kw<"cent"> | kw<"ucent"> | kw<"char"> |
+  kw<"wchar"> | kw<"dchar"> | kw<"float"> | kw<"double"> | kw<"real"> |
+  kw<"ifloat"> | kw<"idouble"> | kw<"ireal"> | kw<"cfloat"> | kw<"cdouble"> |
+  kw<"creal"> | kw<"void">
+}
+
+// ── Expressions ───────────────────────────────────────────────────────────────
+
+expression[@isGroup=Expression] {
+  postfixExpression ~ptr ~alias |
+  UnaryExpression |
+  BinaryExpression |
+  AssignExpression |
+  ConditionalExpression |
+  CastExpression |
+  NewExpression |
+  Lambda
+}
+
+postfixExpression {
+  typeish !typeEnd |
+  literal |
+  kw<"this"> ~ctor |
+  kw<"super"> |
+  kw<"null"> |
+  Dollar { "$" } |
+  SpecialKeyword |
+  ArrayLiteral |
+  ParenthesizedExpression |
+  TypeidExpression |
+  IsExpression |
+  TraitsExpression |
+  MixinExpression |
+  ImportExpression |
+  AssertExpression |
+  MemberExpression |
+  CallExpression |
+  IndexExpression |
+  TemplateInstance |
+  PostfixExpression { postfixExpression !postfix ("++" | "--") }
+}
+
+MemberExpression { postfixExpression !member "." (PropertyName | NewExpression) }
+
+CallExpression { postfixExpression !call ArgumentList }
+
+ArgumentList { "(" commaSep<expression> ")" }
+
+IndexExpression { postfixExpression !call "[" commaSep<expression (".." expression)?> "]" }
+
+TemplateInstance { postfixExpression !call TemplateArguments }
+
+TemplateArguments {
+  "!" ("(" commaSep<expression | Type ~alias> ")" | templateSingleArgument)
+}
+
+templateSingleArgument {
+  Identifier | PrimitiveType | literal | kw<"null"> | kw<"this">
+}
+
+ParenthesizedExpression { "(" expression ~arrow ")" }
+
+ArrayLiteral { "[" commaSep<expression (":" expression)?> "]" }
+
+TypeofExpression { kw<"typeof"> "(" (expression | kw<"return">) ")" }
+
+TypeidExpression { kw<"typeid"> "(" expression ")" }
+
+IsExpression {
+  kw<"is"> "(" Type Identifier? ((":" | "==") (Type | isKeyword) ("," commaSep1<Parameter>)?)? ")"
+}
+
+isKeyword {
+  kw<"struct"> | kw<"union"> | kw<"class"> | kw<"interface"> | kw<"enum"> |
+  kw<"function"> | kw<"delegate"> | kw<"super"> | kw<"return"> | kw<"__parameters">
+}
+
+TraitsExpression { kw<"__traits"> ArgumentList }
+
+MixinExpression { kw<"mixin"> ArgumentList }
+
+ImportExpression { kw<"import"> "(" expression ")" }
+
+AssertExpression { kw<"assert"> ArgumentList }
+
+SpecialKeyword {
+  kw<"__FILE__"> | kw<"__FILE_FULL_PATH__"> | kw<"__MODULE__"> | kw<"__LINE__"> |
+  kw<"__FUNCTION__"> | kw<"__PRETTY_FUNCTION__">
+}
+
+UnaryExpression {
+  !prefix (ArithOp<"+" | "-"> | "!" | "~" | "*" | "&" | "++" | "--") expression
+}
+
+CastExpression {
+  kw<"cast"> "(" (Type | (kw<"const"> | kw<"immutable"> | kw<"shared"> | kw<"inout">)*) ")" !prefix expression
+}
+
+NewExpression {
+  kw<"new"> (Type | kw<"class"> ArgumentList? commaSep<Type> AggregateBody)
+}
+
+BinaryExpression {
+  expression !pow ArithOp<"^^"> expression |
+  expression !times (ArithOp<"/" | "%"> | "*") expression |
+  expression !plus (ArithOp<"+" | "-"> | "~") expression |
+  expression !shift BitOp<"<<" | ">>" | ">>>"> expression |
+  expression !compare (CompareOp<"<" | ">" | "<=" | ">=" | "==" | "!="> | kw<"is"> | kw<"in"> | "!" (kw<"is"> | kw<"in">)) expression |
+  expression !bitAnd "&" expression |
+  expression !bitXor BitOp<"^"> expression |
+  expression !bitOr BitOp<"|"> expression |
+  expression !and LogicOp<"&&"> expression |
+  expression !or LogicOp<"||"> expression
+}
+
+AssignExpression {
+  expression !assign (UpdateOp | "=") expression
+}
+
+ConditionalExpression {
+  expression !ternary LogicOp<"?"> expression ":" expression
+}
+
+// `x => x * 2`, `(a, b) => a + b`, `(x) { return x; }` and
+// `delegate (int x) { ... }`.
+Lambda {
+  (ParameterName | ParameterList memberAttribute*) lambdaBody |
+  (kw<"function"> | kw<"delegate">) kw<"ref">? Type? (ParameterList memberAttribute*)? lambdaBody
+}
+
+lambdaBody { !lambda "=>" expression | Block }
 
 literal {
-  BooleanLiteral |
-  IntegerLiteral |  
-  FloatingPointLiteral
+  Number |
+  String |
+  TokenString |
+  DelimitedString |
+  Character |
+  kw<"true"> |
+  kw<"false">
 }
 
+// ── Names ─────────────────────────────────────────────────────────────────────
+
+VariableName { Identifier }
+
+FunctionName { Identifier }
+
+ParameterName { Identifier }
+
+TypeName { Identifier }
+
+PropertyName { Identifier }
+
+kw<term> { @specialize[@name={term}]<Identifier, term> }
+
+commaSep<content> { "" | content ("," content?)* }
+
+commaSep1<content> { content ("," content)* }
+
+@external tokens nestingComment from "./tokens" { NestingComment }
+
+@external tokens tokenString from "./tokens" { TokenString, DelimitedString }
+
 @tokens {
-  whitespace { @whitespace+ }  
-  digit { @digit }
-
-  IntegerLiteral { digit+ }
-
-  FloatingPointLiteral { digit+ "." digit+ }
-
-  BooleanLiteral { "true" | "false" }
-
-  @precedence { FloatingPointLiteral, IntegerLiteral }
+  whitespace { @whitespace+ }
 
   LineComment { "//" ![\n]* }
+
+  BlockComment { "/*" blockCommentRest }
+  blockCommentRest { ![*] blockCommentRest | "*" blockCommentAfterStar }
+  blockCommentAfterStar { "/" | "*" blockCommentAfterStar | ![/*] blockCommentRest }
+
+  identifierChar { @asciiLetter | $[_\u{c0}-\u{167f}\u{1681}-\u{1fff}\u{3040}-\u{d7ff}] }
+
+  Identifier { identifierChar (identifierChar | @digit)* }
+
+  digits { @digit (@digit | "_")* }
+  hexDigit { @digit | $[a-fA-F] }
+  integerSuffix { $[uU] $[lL]? | $[lL] $[uU]? }
+  exponent { $[eE] $[+-]? digits }
+
+  Number {
+    (digits | "0" $[xX] (hexDigit | "_")+ | "0" $[bB] $[01_]+) integerSuffix? |
+    (digits "." digits exponent? | digits exponent) $[fFL]? "i"? |
+    digits $[fF]
+  }
+
+  escape { "\\" _ }
+
+  String {
+    ('"' (![\\"] | escape)* '"' |
+     'r"' !["]* '"' |
+     "`" ![`]* "`" |
+     'x"' ![\\"]* '"') $[cwd]?
+  }
+
+  Character { "'" (![\\'] | escape) "'" | "'" "\\" ![']+ "'" }
+
+  ArithOp<expr> { expr }
+  LogicOp<expr> { expr }
+  BitOp<expr> { expr }
+  CompareOp<expr> { expr }
+
+  UpdateOp { ($[+\-*/%&|^~] | "<<" | ">>" | ">>>" | "^^") "=" }
+
+  "(" ")" "[" "]" "{" "}"
+  "." ".." "..." "," ";" ":" "=" "=>" "@" "$"
+  "*" "&" "++" "--" "~" "!"
+
+  @precedence { LineComment, BlockComment, UpdateOp, ArithOp }
+  @precedence { String, Identifier }
+  @precedence { Number, "." }
 }
 
 @detectDelim
