@@ -5,7 +5,7 @@
 This package gives the CodeMirror 6 editor a Lezer grammar for D, with highlighting, indentation, folding and autocompletion.
 Exercism uses it in the in-browser editor for the D track.
 
-⚠️ To ensure that the package can be integrated on the Exercism website, don't change the packages' versions:
+⚠️ Keep the versions of these dependencies as they are, so that the package works on the Exercism website:
 
 ```json
 "@codemirror/language": "^6.10.1",
@@ -38,11 +38,11 @@ new EditorView({
 - It folds blocks, aggregates, enums, array literals and comments. A function, struct or class also folds from its first line, because D code usually puts the opening brace on a line of its own.
 - Its autocompletion offers:
   - keywords, the built-in types such as `string` and `size_t`, and snippets for a module, an import, a function, a struct, a class, an enum, `if` and `if`/`else`, `foreach`, `for`, `while`, `switch`, `unittest` and `main`.
-  - the functions most solutions use from Phobos, such as `writeln`, `map`, `iota`, `strip` and `to`. `src/phobos.ts` lists them by module.
+  - the commonly used functions from Phobos (D's standard library), such as `writeln`, `map`, `iota`, `strip` and `to`. `src/phobos.ts` lists them by module.
   - after a dot, the properties every value has (such as `length` and `dup`), the Phobos functions (because uniform call syntax lets `xs.sort` call `sort(xs)`), and the fields, methods and enum members declared in the file.
   - module names in an `import`, and after `import std.algorithm :` the names that module offers.
   - the names declared in the file that are in scope at the cursor: top-level declarations, the members of a class inside its methods, parameters and template parameters, loop variables, lambda parameters, and local variables declared above the cursor.
-- It offers nothing inside strings and comments.
+- Autocompletion is switched off inside strings and comments.
 
 ## How the grammar reads types
 
