@@ -75,6 +75,16 @@ Run `bun run test`. It builds the package and then runs the tests in `test/`:
 - `completion.test.ts` checks which completions appear at a given position.
 - `editor.test.ts` checks highlighting, indentation and folding.
 
+## Building
+
+Run `bun run prepare` to build the package into `dist/`.
+`bun install` also runs it.
+
+## Publishing
+
+To publish a new version, change `version` in `package.json` and push a tag such as `v1.0.0` that matches it.
+The Publish workflow then builds and tests the package and publishes it to npm.
+
 ## Resources
 
 - [CodeMirror](https://codemirror.net/docs/)
