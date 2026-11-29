@@ -1,6 +1,6 @@
 {
   "name": "@exercism/codemirror-lang-d",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "D language support for CodeMirror",
   "repository": {
     "type": "git",
