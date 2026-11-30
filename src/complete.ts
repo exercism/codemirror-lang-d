@@ -11,6 +11,7 @@ import { syntaxTree } from "@codemirror/language";
 import { Text } from "@codemirror/state";
 import { NodeWeakMap, SyntaxNode } from "@lezer/common";
 import { builtinTypes, modules, properties, submodules } from "./phobos";
+import { onlyAtCursor } from "./typed-word";
 
 /// Snippets for the constructs people write most often in D.
 export const snippets: readonly Completion[] = [
@@ -399,6 +400,7 @@ export const localCompletionSource: CompletionSource = (
     for (const option of getScope(context.state.doc, pos)) {
       if (ordered && (option.boost ?? 0) > context.pos) continue;
       if (seen.has(option.label) || (typingName && word && option.label == word.text)) continue;
+      if (onlyAtCursor(context, option.label)) continue;
       seen.add(option.label);
       options.push({ label: option.label, type: option.type });
     }
